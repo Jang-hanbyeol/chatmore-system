@@ -13,3 +13,7 @@ public/uploads/*
 .vercel
 .env*
 !.env.example
+
+# 외부 납품 데이터 사본·로컬 DB 백업 (공개 저장소에 올리지 않음)
+data/
+prisma/dev.db.*

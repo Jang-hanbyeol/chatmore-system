@@ -16,13 +16,22 @@ export type RankedSource = Awaited<
 
 const STOPWORDS = ["알려줘", "알려줘요", "찾아줘", "어떻게", "뭐야", "있어", "해줘", "해야", "인가요", "될까", "언제", "좀", "방법", "관련", "정보", "대해", "대한", "이번", "지금"];
 
+/** 어절 끝 조사·어미를 떼어 낸다("날짜가"→"날짜", "도서관에서"→"도서관"). 두 글자 미만이 되면 그대로 둔다. */
+const JOSA = /(으로|에서|에게|까지|부터|이랑|하고|이나|이에요|예요|인가요|은|는|이|가|을|를|에|의|도|와|과|랑|로|요)$/;
+export function normalizeToken(t: string): string {
+  const s = t.replace(JOSA, "");
+  return s.length >= 2 ? s : t;
+}
+
 export function tokenize(query: string): string[] {
-  return query
+  const tokens = query
     .replace(/[?.!,]/g, " ")
     .split(/\s+/)
     .map((t) => t.trim())
     .filter((t) => t.length >= 2 && !STOPWORDS.includes(t))
-    .slice(0, 8);
+    .map(normalizeToken)
+    .filter((t) => !STOPWORDS.includes(t));
+  return [...new Set(tokens)].slice(0, 8);
 }
 
 export async function searchSources(
@@ -43,7 +52,8 @@ export async function searchSources(
         { content: { contains: t } },
       ]),
     },
-    take: 30,
+    // 후보를 앞에서 몇 건만 자르면 관련도와 무관하게 잘려 나가므로 넉넉히 받아 점수로 정렬한다
+    take: 1000,
   });
 
   const scored = candidates
